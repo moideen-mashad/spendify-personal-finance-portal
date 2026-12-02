@@ -33,6 +33,12 @@ describe("QuestionnairePage", () => {
       "Please answer all 5 questions",
     );
 
+    // Optionally enter respondent name
+    await user.type(
+      screen.getByLabelText(/Your Name/i),
+      "Ayesha Khan",
+    );
+
     // Answer all 5 questions
     await user.click(screen.getByRole("radio", { name: /5\s*Excellent/i }));
     await user.click(screen.getByRole("radio", { name: "Very easy" }));
@@ -54,6 +60,7 @@ describe("QuestionnairePage", () => {
     expect(api.post).toHaveBeenCalledWith(
       "/questionnaire",
       expect.objectContaining({
+        respondentName: "Ayesha Khan",
         overallRating: 5,
         easeOfUse: "Very easy",
         favoriteFeature: "Dashboard & Analytics",

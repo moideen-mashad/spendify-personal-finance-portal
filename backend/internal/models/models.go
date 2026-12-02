@@ -153,6 +153,7 @@ type AuditLog struct {
 // QuestionnaireResponse stores public 5-question user feedback submissions
 type QuestionnaireResponse struct {
 	ID                 uint64    `json:"id"                 gorm:"primaryKey"`
+	RespondentName     string    `json:"respondentName,omitempty" gorm:"type:varchar(100)"`
 	OverallRating      int       `json:"overallRating"      gorm:"not null"`
 	EaseOfUse          string    `json:"easeOfUse"          gorm:"type:varchar(60);not null"`
 	FavoriteFeature    string    `json:"favoriteFeature"    gorm:"type:varchar(100);not null"`

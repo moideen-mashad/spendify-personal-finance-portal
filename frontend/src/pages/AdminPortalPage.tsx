@@ -113,6 +113,7 @@ export default function AdminPortalPage() {
     if (!q) return responses;
     return responses.filter(
       (r) =>
+        (r.respondentName || "anonymous").toLowerCase().includes(q) ||
         r.easeOfUse.toLowerCase().includes(q) ||
         r.favoriteFeature.toLowerCase().includes(q) ||
         r.wouldRecommend.toLowerCase().includes(q) ||
@@ -269,7 +270,7 @@ export default function AdminPortalPage() {
                 placeholder={
                   tab === "users"
                     ? "Search by name, email, or role…"
-                    : "Search by feature, ease, or comment…"
+                    : "Search by name, feature, ease, or comment…"
                 }
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -362,6 +363,7 @@ export default function AdminPortalPage() {
               <table className="w-full border-collapse text-left text-sm">
                 <thead className="table-head">
                   <tr>
+                    <th>Submitted By</th>
                     <th>Overall</th>
                     <th>Ease of Use</th>
                     <th>Most Useful Feature</th>
@@ -381,6 +383,9 @@ export default function AdminPortalPage() {
                         : "bg-rose-100 text-rose-700";
                     return (
                       <tr key={r.id} className="table-row">
+                        <td className="font-medium">
+                          {r.respondentName || "Anonymous"}
+                        </td>
                         <td>
                           <span className="inline-flex items-center gap-1 font-semibold">
                             <Star

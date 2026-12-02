@@ -7,6 +7,7 @@ import { AcademicBanner } from "../components/AcademicBanner";
 interface QuestionnaireResponse {
   id: string;
   submittedAt: string;
+  respondentName: string;
   overallRating: number;
   easeOfUse: string;
   favoriteFeature: string;
@@ -67,6 +68,7 @@ function loadResponses(): QuestionnaireResponse[] {
 }
 
 export default function QuestionnairePage() {
+  const [respondentName, setRespondentName] = useState<string>("");
   const [overallRating, setOverallRating] = useState<number>(0);
   const [easeOfUse, setEaseOfUse] = useState<string>("");
   const [favoriteFeature, setFavoriteFeature] = useState<string>("");
@@ -100,6 +102,7 @@ export default function QuestionnairePage() {
     setSubmitting(true);
     setError("");
     const payload = {
+      respondentName: respondentName.trim(),
       overallRating,
       easeOfUse,
       favoriteFeature,
@@ -137,6 +140,7 @@ export default function QuestionnairePage() {
   }
 
   function handleReset() {
+    setRespondentName("");
     setOverallRating(0);
     setEaseOfUse("");
     setFavoriteFeature("");
@@ -229,6 +233,12 @@ export default function QuestionnairePage() {
               </h3>
               <dl className="space-y-3 text-sm">
                 <div className="flex flex-wrap justify-between gap-2 border-b border-slate-200/70 pb-2.5">
+                  <dt className="text-slate-600">Submitted by</dt>
+                  <dd className="font-semibold text-slate-900">
+                    {submitted.respondentName || "Anonymous"}
+                  </dd>
+                </div>
+                <div className="flex flex-wrap justify-between gap-2 border-b border-slate-200/70 pb-2.5">
                   <dt className="text-slate-600">1. Overall app rating</dt>
                   <dd className="font-semibold text-slate-900">
                     {submitted.overallRating} / 5 (
@@ -316,6 +326,25 @@ export default function QuestionnairePage() {
                   style={{ width: `${progressPercent}%` }}
                 />
               </div>
+            </div>
+
+            {/* Optional Respondent Name */}
+            <div className="border-t border-slate-100 pt-6">
+              <label
+                htmlFor="questionnaire-name"
+                className="mb-2 block text-xs font-semibold text-slate-600"
+              >
+                Your Name (Optional)
+              </label>
+              <input
+                id="questionnaire-name"
+                type="text"
+                maxLength={100}
+                value={respondentName}
+                onChange={(e) => setRespondentName(e.target.value)}
+                placeholder="Enter your name (or leave blank to stay anonymous)"
+                className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
+              />
             </div>
 
             {/* Question 1 */}

@@ -28,6 +28,7 @@ func (h Handler) RequireSuperAdmin() gin.HandlerFunc {
 // SubmitQuestionnaire saves a public 5-question user feedback response.
 func (h Handler) SubmitQuestionnaire(c *gin.Context) {
 	var req struct {
+		RespondentName     string `json:"respondentName"`
 		OverallRating      int    `json:"overallRating"`
 		EaseOfUse          string `json:"easeOfUse"`
 		FavoriteFeature    string `json:"favoriteFeature"`
@@ -49,6 +50,7 @@ func (h Handler) SubmitQuestionnaire(c *gin.Context) {
 	}
 
 	entry := models.QuestionnaireResponse{
+		RespondentName:     strings.TrimSpace(req.RespondentName),
 		OverallRating:      req.OverallRating,
 		EaseOfUse:          strings.TrimSpace(req.EaseOfUse),
 		FavoriteFeature:    strings.TrimSpace(req.FavoriteFeature),

@@ -65,6 +65,7 @@ describe("AdminPortalPage", () => {
           data: [
             {
               id: 1,
+              respondentName: "Ayesha Khan",
               overallRating: 5,
               easeOfUse: "Very easy",
               favoriteFeature: "Dashboard & Analytics",
@@ -172,6 +173,7 @@ describe("AdminPortalPage", () => {
     await user.click(screen.getByRole("tab", { name: /User Responses/i }));
 
     expect(await screen.findByText("Great finance tracker!")).toBeTruthy();
+    expect(screen.getByText("Ayesha Khan")).toBeTruthy();
     expect(screen.getByText("Yes, definitely")).toBeTruthy();
   });
 });

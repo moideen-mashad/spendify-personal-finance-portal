@@ -62,6 +62,7 @@ export type AdminUserDetail = {
 
 export type QuestionnaireSubmission = {
   id: number;
+  respondentName?: string;
   overallRating: number;
   easeOfUse: string;
   favoriteFeature: string;

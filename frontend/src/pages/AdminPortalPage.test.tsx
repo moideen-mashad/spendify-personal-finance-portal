@@ -175,5 +175,19 @@ describe("AdminPortalPage", () => {
     expect(await screen.findByText("Great finance tracker!")).toBeTruthy();
     expect(screen.getByText("Ayesha Khan")).toBeTruthy();
     expect(screen.getByText("Yes, definitely")).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: /Export Excel/i }),
+    ).toBeTruthy();
+
+    // Open response details popup via icon button
+    await user.click(
+      screen.getByRole("button", {
+        name: /View response details from Ayesha Khan/i,
+      }),
+    );
+    expect(
+      await screen.findByText("Response Details — Ayesha Khan"),
+    ).toBeTruthy();
+    expect(screen.getByText("Full Comments")).toBeTruthy();
   });
 });

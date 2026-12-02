@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
+  Download,
   ExternalLink,
   Eye,
   MessageSquareText,
@@ -58,6 +59,33 @@ export default function AdminPortalPage() {
   const [userDetail, setUserDetail] = useState<AdminUserDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState("");
+  const [selectedResponse, setSelectedResponse] =
+    useState<QuestionnaireSubmission | null>(null);
+  const [exporting, setExporting] = useState(false);
+
+  async function handleExportExcel() {
+    setExporting(true);
+    try {
+      const res = await api.get("/admin/responses/export", {
+        responseType: "blob",
+      });
+      const blob = new Blob([res.data], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "spendify_questionnaire_responses.xlsx";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch {
+      setError("Could not export Excel sheet. Please try again.");
+    } finally {
+      setExporting(false);
+    }
+  }
 
   async function openUserDetail(u: AdminUser) {
     setSelectedUser(u);
@@ -261,21 +289,34 @@ export default function AdminPortalPage() {
               </button>
             </div>
 
-            <label className="search-field">
-              <Search size={15} />
-              <input
-                aria-label={
-                  tab === "users" ? "Search users" : "Search responses"
-                }
-                placeholder={
-                  tab === "users"
-                    ? "Search by name, email, or role…"
-                    : "Search by name, feature, ease, or comment…"
-                }
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </label>
+            <div className="flex flex-wrap items-center gap-2">
+              {tab === "responses" && (
+                <button
+                  type="button"
+                  className="button secondary"
+                  onClick={() => void handleExportExcel()}
+                  disabled={exporting || responses.length === 0}
+                >
+                  <Download size={14} />
+                  <span>{exporting ? "Exporting…" : "Export Excel"}</span>
+                </button>
+              )}
+              <label className="search-field">
+                <Search size={15} />
+                <input
+                  aria-label={
+                    tab === "users" ? "Search users" : "Search responses"
+                  }
+                  placeholder={
+                    tab === "users"
+                      ? "Search by name, email, or role…"
+                      : "Search by name, feature, ease, or comment…"
+                  }
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </label>
+            </div>
           </div>
         </div>
 
@@ -371,6 +412,7 @@ export default function AdminPortalPage() {
                     <th>Recommend</th>
                     <th>Comments</th>
                     <th>Submitted</th>
+                    <th>Details</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -381,10 +423,16 @@ export default function AdminPortalPage() {
                       : recLower.startsWith("maybe")
                         ? "bg-amber-100 text-amber-700"
                         : "bg-rose-100 text-rose-700";
+                    const displayName = r.respondentName || "Anonymous";
                     return (
                       <tr key={r.id} className="table-row">
                         <td className="font-medium">
-                          {r.respondentName || "Anonymous"}
+                          <span
+                            className="block max-w-[140px] truncate"
+                            title={displayName}
+                          >
+                            {displayName}
+                          </span>
                         </td>
                         <td>
                           <span className="inline-flex items-center gap-1 font-semibold">
@@ -395,23 +443,50 @@ export default function AdminPortalPage() {
                             {r.overallRating} / 5
                           </span>
                         </td>
-                        <td>{r.easeOfUse}</td>
-                        <td>{r.favoriteFeature}</td>
-                        <td>{r.designSatisfaction} / 5</td>
+                        <td className="whitespace-nowrap">{r.easeOfUse}</td>
                         <td>
                           <span
-                            className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${recStyle}`}
+                            className="block max-w-[160px] truncate"
+                            title={r.favoriteFeature}
+                          >
+                            {r.favoriteFeature}
+                          </span>
+                        </td>
+                        <td className="whitespace-nowrap">
+                          {r.designSatisfaction} / 5
+                        </td>
+                        <td>
+                          <span
+                            className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${recStyle}`}
                           >
                             {r.wouldRecommend}
                           </span>
                         </td>
-                        <td className="max-w-xs">
-                          <span className="line-clamp-2 text-xs">
-                            {r.comments || "—"}
-                          </span>
+                        <td>
+                          {r.comments ? (
+                            <span
+                              className="block max-w-[200px] truncate text-xs"
+                              title={r.comments}
+                            >
+                              {r.comments}
+                            </span>
+                          ) : (
+                            <span className="text-xs text-slate-400">—</span>
+                          )}
                         </td>
                         <td className="whitespace-nowrap text-xs">
                           {formatDateTime(r.createdAt)}
+                        </td>
+                        <td>
+                          <button
+                            type="button"
+                            className="icon-button"
+                            aria-label={`View response details from ${displayName}`}
+                            title="View full response details"
+                            onClick={() => setSelectedResponse(r)}
+                          >
+                            <Eye size={16} />
+                          </button>
                         </td>
                       </tr>
                     );
@@ -653,6 +728,92 @@ export default function AdminPortalPage() {
             </>
           ) : null}
         </div>
+      </Dialog>
+
+      {/* Questionnaire Response Details Popup */}
+      <Dialog
+        open={Boolean(selectedResponse)}
+        onOpenChange={(open) => {
+          if (!open) setSelectedResponse(null);
+        }}
+        title={
+          selectedResponse
+            ? `Response Details — ${selectedResponse.respondentName || "Anonymous"}`
+            : "Response Details"
+        }
+        description={
+          selectedResponse
+            ? `Submitted on ${formatDateTime(selectedResponse.createdAt)}`
+            : undefined
+        }
+      >
+        {selectedResponse && (
+          <div className="max-h-[70vh] space-y-4 overflow-y-auto pr-1 text-sm">
+            <div className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 p-4 text-xs">
+              <div>
+                <span className="block text-slate-400">Submitted By</span>
+                <strong className="mt-0.5 block break-words">
+                  {selectedResponse.respondentName || "Anonymous"}
+                </strong>
+              </div>
+              <div>
+                <span className="block text-slate-400">Submitted At</span>
+                <strong className="mt-0.5 block">
+                  {formatDateTime(selectedResponse.createdAt)}
+                </strong>
+              </div>
+            </div>
+
+            <dl className="space-y-3 rounded-xl border border-slate-200 p-4 text-xs">
+              <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-2.5">
+                <dt className="text-slate-500">
+                  1. Overall, how good is the Spendify app?
+                </dt>
+                <dd className="inline-flex items-center gap-1 font-semibold">
+                  <Star size={14} className="fill-amber-400 text-amber-400" />
+                  {selectedResponse.overallRating} / 5
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-2.5">
+                <dt className="text-slate-500">
+                  2. Ease of navigation & expense tracking
+                </dt>
+                <dd className="font-semibold">{selectedResponse.easeOfUse}</dd>
+              </div>
+              <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-2.5">
+                <dt className="text-slate-500">3. Most useful feature</dt>
+                <dd className="font-semibold">
+                  {selectedResponse.favoriteFeature}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-2.5">
+                <dt className="text-slate-500">
+                  4. Speed & design satisfaction
+                </dt>
+                <dd className="font-semibold">
+                  {selectedResponse.designSatisfaction} / 5
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <dt className="text-slate-500">
+                  5. Would recommend Spendify?
+                </dt>
+                <dd className="font-semibold">
+                  {selectedResponse.wouldRecommend}
+                </dd>
+              </div>
+            </dl>
+
+            <div className="rounded-xl border border-slate-200 p-4">
+              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                Full Comments
+              </h3>
+              <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">
+                {selectedResponse.comments || "No additional comments provided."}
+              </p>
+            </div>
+          </div>
+        )}
       </Dialog>
     </div>
   );

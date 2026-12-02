@@ -11,6 +11,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/shopspring/decimal"
+	"github.com/xuri/excelize/v2"
 )
 
 // RequireSuperAdmin ensures the authenticated user has the super_admin role.
@@ -196,6 +197,89 @@ func (h Handler) AdminResponses(c *gin.Context) {
 	var responses []models.QuestionnaireResponse
 	h.DB.Order("created_at desc, id desc").Find(&responses)
 	c.JSON(http.StatusOK, responses)
+}
+
+// AdminExportResponses exports all public questionnaire responses as a formatted Excel (.xlsx) file.
+func (h Handler) AdminExportResponses(c *gin.Context) {
+	var responses []models.QuestionnaireResponse
+	h.DB.Order("created_at desc, id desc").Find(&responses)
+
+	f := excelize.NewFile()
+	sheet := "User Responses"
+	f.SetSheetName("Sheet1", sheet)
+
+	headerStyle, _ := f.NewStyle(&excelize.Style{
+		Font: &excelize.Font{Bold: true, Color: "#FFFFFF", Size: 11},
+		Fill: excelize.Fill{Type: "pattern", Color: []string{"#312E81"}, Pattern: 1},
+		Alignment: &excelize.Alignment{
+			Horizontal: "center",
+			Vertical:   "center",
+		},
+	})
+	wrapStyle, _ := f.NewStyle(&excelize.Style{
+		Alignment: &excelize.Alignment{
+			Vertical: "top",
+			WrapText: true,
+		},
+	})
+
+	headers := []string{
+		"ID",
+		"Submitted By",
+		"Overall Rating (1-5)",
+		"Ease of Use",
+		"Most Useful Feature",
+		"Speed & Design (1-5)",
+		"Would Recommend",
+		"Comments",
+		"Submitted At",
+	}
+	for i, hdr := range headers {
+		cell, _ := excelize.CoordinatesToCellName(i+1, 1)
+		_ = f.SetCellValue(sheet, cell, hdr)
+		_ = f.SetCellStyle(sheet, cell, cell, headerStyle)
+	}
+
+	for idx, r := range responses {
+		rowNum := idx + 2
+		name := strings.TrimSpace(r.RespondentName)
+		if name == "" {
+			name = "Anonymous"
+		}
+		vals := []interface{}{
+			r.ID,
+			name,
+			r.OverallRating,
+			r.EaseOfUse,
+			r.FavoriteFeature,
+			r.DesignSatisfaction,
+			r.WouldRecommend,
+			r.Comments,
+			r.CreatedAt.Format("2006-01-02 15:04:05"),
+		}
+		for colIdx, val := range vals {
+			cell, _ := excelize.CoordinatesToCellName(colIdx+1, rowNum)
+			_ = f.SetCellValue(sheet, cell, val)
+			_ = f.SetCellStyle(sheet, cell, cell, wrapStyle)
+		}
+	}
+
+	colWidths := map[string]float64{
+		"A": 8, "B": 20, "C": 20, "D": 18, "E": 26, "F": 20, "G": 20, "H": 45, "I": 22,
+	}
+	for col, width := range colWidths {
+		_ = f.SetColWidth(sheet, col, col, width)
+	}
+	_ = f.SetPanes(sheet, &excelize.Panes{
+		Freeze:      true,
+		YSplit:      1,
+		TopLeftCell: "A2",
+		ActivePane:  "bottomLeft",
+	})
+
+	c.Header("Content-Disposition", "attachment; filename=spendify_questionnaire_responses.xlsx")
+	c.Header("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+	_ = f.Write(c.Writer)
 }
 
 type adminUserTxn struct {

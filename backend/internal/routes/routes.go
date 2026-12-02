@@ -104,6 +104,7 @@ func Register(r *gin.Engine, h handlers.Handler, origin string) {
 			admin.GET("/users", h.AdminUsers)
 			admin.GET("/users/:id", h.AdminUserDetail)
 			admin.GET("/responses", h.AdminResponses)
+			admin.GET("/responses/export", h.AdminExportResponses)
 		}
 	}
 }

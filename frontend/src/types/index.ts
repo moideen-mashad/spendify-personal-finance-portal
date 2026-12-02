@@ -2,6 +2,7 @@ export type User = {
   id: number;
   fullName: string;
   email: string;
+  role?: "user" | "super_admin";
   currency: string;
   phone?: string;
   avatarUrl?: string;
@@ -9,6 +10,66 @@ export type User = {
   monthlyIncomeGoal?: number;
   fiscalStartDay?: number;
   alertThresholdPct?: number;
+};
+
+export type AdminOverview = {
+  totalUsers: number;
+  totalSuperAdmins: number;
+  totalTransactions: number;
+  totalResponses: number;
+  averageOverall: number;
+  averageDesign: number;
+  recommendRate: number;
+  topFeature: string;
+};
+
+export type AdminUser = {
+  id: number;
+  fullName: string;
+  email: string;
+  role: "user" | "super_admin";
+  currency: string;
+  phone?: string;
+  transactionCount: number;
+  accountCount: number;
+  goalCount: number;
+  createdAt: string;
+};
+
+export type AdminUserDetail = {
+  user: User & { createdAt?: string; updatedAt?: string };
+  summary: {
+    totalIncome: number;
+    totalExpense: number;
+    netBalance: number;
+    transactionCount: number;
+    budgetCount: number;
+    recurringCount: number;
+  };
+  accounts: Account[];
+  goals: SavingsGoal[];
+  recentTransactions: {
+    id: number;
+    categoryName: string;
+    categoryType: string;
+    amount: number;
+    description: string;
+    merchant?: string;
+    txnDate: string;
+  }[];
+  auditLogs: AuditLog[];
+};
+
+export type QuestionnaireSubmission = {
+  id: number;
+  overallRating: number;
+  easeOfUse: string;
+  favoriteFeature: string;
+  designSatisfaction: number;
+  wouldRecommend: string;
+  comments?: string;
+  ipAddress?: string;
+  createdAt: string;
 };
 
 export type Category = {

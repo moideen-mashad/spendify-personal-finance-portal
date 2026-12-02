@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import api from "../api/client";
+import { AcademicBanner } from "../components/AcademicBanner";
 export function Login() {
   const [email, setEmail] = useState("demo@example.com"),
     [password, setPassword] = useState("Demo@1234"),
@@ -15,8 +16,8 @@ export function Login() {
         onSubmit={async (e) => {
           e.preventDefault();
           try {
-            await login(email, password);
-            nav("/");
+            const loggedIn = await login(email, password);
+            nav(loggedIn?.role === "super_admin" ? "/admin" : "/");
           } catch {
             setError("Invalid email or password");
           }
@@ -63,6 +64,12 @@ export function Login() {
         New here?{" "}
         <Link className="text-indigo-600" to="/register">
           Create an account
+        </Link>
+      </p>
+      <p className="mt-2 text-xs text-slate-500">
+        Want to share feedback?{" "}
+        <Link className="font-medium text-indigo-600 hover:underline" to="/questionnaire">
+          Take our 5-question user questionnaire
         </Link>
       </p>
     </AuthShell>
@@ -157,7 +164,9 @@ function AuthShell({
   children: ReactNode;
 }) {
   return (
-    <main className="relative grid min-h-screen overflow-hidden lg:grid-cols-[1.15fr_0.85fr]">
+    <div className="flex min-h-screen flex-col">
+      <AcademicBanner />
+      <main className="relative grid flex-1 overflow-hidden lg:grid-cols-[1.15fr_0.85fr]">
       <section className="hidden bg-slate-950 p-12 text-white lg:flex lg:flex-col lg:justify-between">
         <div className="flex items-center gap-3">
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-indigo-500 text-lg font-bold">
@@ -192,6 +201,7 @@ function AuthShell({
           {children}
         </div>
       </section>
-    </main>
+      </main>
+    </div>
   );
 }

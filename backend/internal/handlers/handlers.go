@@ -131,6 +131,7 @@ func (h Handler) Register(c *gin.Context) {
 		FullName:     x.FullName,
 		Email:        strings.ToLower(x.Email),
 		PasswordHash: string(hash),
+		Role:         models.RoleUser,
 		Currency:     "INR",
 	}
 	e := h.DB.Transaction(func(tx *gorm.DB) error {
@@ -175,6 +176,10 @@ func (h Handler) Login(c *gin.Context) {
 	// Audit login event
 	h.AuditLog(u.ID, models.AuditLogin, c, nil)
 
+	role := u.Role
+	if role == "" {
+		role = models.RoleUser
+	}
 	c.JSON(200, gin.H{
 		"accessToken":  a,
 		"refreshToken": r,
@@ -182,6 +187,7 @@ func (h Handler) Login(c *gin.Context) {
 			"id":       u.ID,
 			"fullName": u.FullName,
 			"email":    u.Email,
+			"role":     role,
 			"currency": u.Currency,
 		},
 	})

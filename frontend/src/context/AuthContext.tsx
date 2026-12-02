@@ -10,7 +10,7 @@ import type { User } from "../types";
 type C = {
   user: User | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<User>;
   logout: () => Promise<void>;
   updateUser: (updated: Partial<User>) => void;
 };
@@ -52,6 +52,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       localStorage.setItem("spendify_refresh_token", r.data.refreshToken);
     }
     setUser(r.data.user);
+    return r.data.user as User;
   };
   const logout = async () => {
     const cachedRefresh =

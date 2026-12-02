@@ -19,6 +19,31 @@ func main() {
 	if e = database.Migrate(db); e != nil {
 		log.Fatal(e)
 	}
+	log.Println("ensured super admin: admin@spendify.app / Admin@1234")
+
+	var respCount int64
+	db.Model(&models.QuestionnaireResponse{}).Count(&respCount)
+	if respCount == 0 {
+		db.Create(&[]models.QuestionnaireResponse{
+			{
+				OverallRating:      5,
+				EaseOfUse:          "Very easy",
+				FavoriteFeature:    "Dashboard & Analytics",
+				DesignSatisfaction: 5,
+				WouldRecommend:     "Yes, definitely",
+				Comments:           "Super clean UI and easy monthly budget tracking!",
+			},
+			{
+				OverallRating:      4,
+				EaseOfUse:          "Easy",
+				FavoriteFeature:    "Monthly Budgets",
+				DesignSatisfaction: 4,
+				WouldRecommend:     "Yes, definitely",
+				Comments:           "Love the category breakdown and savings goals.",
+			},
+		})
+		log.Println("seeded sample questionnaire responses")
+	}
 	var u models.User
 	if db.Where("email=?", "demo@example.com").First(&u).Error != nil {
 		h, _ := bcrypt.GenerateFromPassword([]byte("Demo@1234"), 12)

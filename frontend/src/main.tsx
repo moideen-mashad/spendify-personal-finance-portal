@@ -7,7 +7,7 @@ import "./select.css";
 import "./calendar.css";
 import "./loading.css";
 import { AuthProvider } from "./context/AuthContext";
-import ProtectedRoute from "./components/ProtectedRoute";
+import ProtectedRoute, { SuperAdminRoute } from "./components/ProtectedRoute";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { AppSkeleton, PageSkeleton } from "./components/LoadingStates";
 const Layout = lazy(() => import("./components/AppShell"));
@@ -34,6 +34,8 @@ const Categories = lazy(() =>
 const GoalsPage = lazy(() => import("./pages/GoalsPage"));
 const RecurringPage = lazy(() => import("./pages/RecurringPage"));
 const CategoriesPage = lazy(() => import("./pages/CategoriesPage"));
+const QuestionnairePage = lazy(() => import("./pages/QuestionnairePage"));
+const AdminPortalPage = lazy(() => import("./pages/AdminPortalPage"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 function Page({
   children,
@@ -70,6 +72,14 @@ createRoot(document.getElementById("root")!).render(
                 element={
                   <Page kind="auth">
                     <Register />
+                  </Page>
+                }
+              />
+              <Route
+                path="/questionnaire"
+                element={
+                  <Page kind="auth">
+                    <QuestionnairePage />
                   </Page>
                 }
               />
@@ -144,6 +154,16 @@ createRoot(document.getElementById("root")!).render(
                     <Page kind="settings">
                       <SettingsPage />
                     </Page>
+                  }
+                />
+                <Route
+                  path="/admin"
+                  element={
+                    <SuperAdminRoute>
+                      <Page kind="table">
+                        <AdminPortalPage />
+                      </Page>
+                    </SuperAdminRoute>
                   }
                 />
               </Route>

@@ -17,12 +17,19 @@ const (
 	AuditGoalCreated    = "GOAL_CREATED"
 )
 
+// Role constants
+const (
+	RoleUser       = "user"
+	RoleSuperAdmin = "super_admin"
+)
+
 // User model represents the system user
 type User struct {
 	ID                uint64          `json:"id"                gorm:"primaryKey"`
 	FullName          string          `json:"fullName"          gorm:"type:varchar(100)"`
 	Email             string          `json:"email"             gorm:"type:varchar(150);uniqueIndex"`
 	PasswordHash      string          `json:"-"                 gorm:"type:varchar(255)"`
+	Role              string          `json:"role"              gorm:"type:varchar(20);default:'user'"`
 	Currency          string          `json:"currency"          gorm:"type:char(3);default:'INR'"`
 	Phone             string          `json:"phone,omitempty"   gorm:"type:varchar(20)"`
 	AvatarURL         string          `json:"avatarUrl,omitempty" gorm:"type:mediumtext"`
@@ -141,4 +148,17 @@ type AuditLog struct {
 	IPAddress string    `json:"ipAddress" gorm:"type:varchar(45)"`
 	UserAgent string    `json:"userAgent" gorm:"type:varchar(500)"`
 	CreatedAt time.Time `json:"createdAt"`
+}
+
+// QuestionnaireResponse stores public 5-question user feedback submissions
+type QuestionnaireResponse struct {
+	ID                 uint64    `json:"id"                 gorm:"primaryKey"`
+	OverallRating      int       `json:"overallRating"      gorm:"not null"`
+	EaseOfUse          string    `json:"easeOfUse"          gorm:"type:varchar(60);not null"`
+	FavoriteFeature    string    `json:"favoriteFeature"    gorm:"type:varchar(100);not null"`
+	DesignSatisfaction int       `json:"designSatisfaction" gorm:"not null"`
+	WouldRecommend     string    `json:"wouldRecommend"     gorm:"type:varchar(60);not null"`
+	Comments           string    `json:"comments,omitempty" gorm:"type:text"`
+	IPAddress          string    `json:"ipAddress,omitempty" gorm:"type:varchar(45)"`
+	CreatedAt          time.Time `json:"createdAt"`
 }

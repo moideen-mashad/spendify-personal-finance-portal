@@ -38,6 +38,9 @@ func Register(r *gin.Engine, h handlers.Handler, origin string) {
 		auth.POST("/logout", h.Logout)
 	}
 
+	// Public Questionnaire submission endpoint
+	api.POST("/questionnaire", h.SubmitQuestionnaire)
+
 	// Protected Endpoints
 	p := api.Group("", middleware.Auth(h.Access))
 	{
@@ -93,5 +96,14 @@ func Register(r *gin.Engine, h handlers.Handler, origin string) {
 		p.GET("/reports/category-breakdown", h.Breakdown)
 		p.GET("/reports/monthly-trend", h.Trend)
 		p.GET("/reports/budget-vs-actual", h.BudgetActual)
+
+		// Super Admin Portal endpoints
+		admin := p.Group("/admin", h.RequireSuperAdmin())
+		{
+			admin.GET("/overview", h.AdminOverview)
+			admin.GET("/users", h.AdminUsers)
+			admin.GET("/users/:id", h.AdminUserDetail)
+			admin.GET("/responses", h.AdminResponses)
+		}
 	}
 }

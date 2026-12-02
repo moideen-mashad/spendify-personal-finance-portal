@@ -4,8 +4,11 @@ import (
 	"finance-portal/backend/internal/config"
 	"finance-portal/backend/internal/models"
 	"fmt"
+	"golang.org/x/crypto/bcrypt"
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
+	"os"
+	"strings"
 )
 
 func Connect(c config.Config) (*gorm.DB, error) {
@@ -29,8 +32,17 @@ func Migrate(db *gorm.DB) error {
 		&models.SavingsGoal{},
 		&models.ImportLog{},
 		&models.AuditLog{},
+		&models.QuestionnaireResponse{},
 	); err != nil {
 		fmt.Printf("AutoMigrate non-fatal warning: %v\n", err)
+	}
+
+	// Ensure existing users have a non-empty role
+	_ = db.Model(&models.User{}).Where("role = '' OR role IS NULL").Update("role", models.RoleUser).Error
+
+	// Seed default Super Admin account if it does not exist yet
+	if err := EnsureSuperAdmin(db); err != nil {
+		fmt.Printf("EnsureSuperAdmin non-fatal warning: %v\n", err)
 	}
 
 	return db.Exec(`
@@ -53,4 +65,41 @@ func Migrate(db *gorm.DB) error {
 					AND t.description = CONCAT('[Auto] ', rt.title)
 			)
 	`).Error
+}
+
+// EnsureSuperAdmin creates (or promotes) the default super admin account so the admin portal is always accessible.
+func EnsureSuperAdmin(db *gorm.DB) error {
+	email := strings.ToLower(strings.TrimSpace(os.Getenv("SUPER_ADMIN_EMAIL")))
+	if email == "" {
+		email = "admin@spendify.app"
+	}
+	password := os.Getenv("SUPER_ADMIN_PASSWORD")
+	if password == "" {
+		password = "Admin@1234"
+	}
+	fullName := strings.TrimSpace(os.Getenv("SUPER_ADMIN_NAME"))
+	if fullName == "" {
+		fullName = "Super Admin"
+	}
+
+	var existing models.User
+	if err := db.Where("email = ?", email).First(&existing).Error; err == nil {
+		if existing.Role != models.RoleSuperAdmin {
+			return db.Model(&existing).Update("role", models.RoleSuperAdmin).Error
+		}
+		return nil
+	}
+
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), 12)
+	if err != nil {
+		return err
+	}
+	admin := models.User{
+		FullName:     fullName,
+		Email:        email,
+		PasswordHash: string(hash),
+		Role:         models.RoleSuperAdmin,
+		Currency:     "INR",
+	}
+	return db.Create(&admin).Error
 }

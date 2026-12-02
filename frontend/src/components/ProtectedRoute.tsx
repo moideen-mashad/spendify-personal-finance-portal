@@ -11,3 +11,11 @@ export default function ProtectedRoute({
   if (loading) return <AppSkeleton />;
   return user ? children : <Navigate to="/login" replace />;
 }
+
+export function SuperAdminRoute({ children }: { children: ReactElement }) {
+  const { user, loading } = useAuth();
+  if (loading) return <AppSkeleton />;
+  if (!user) return <Navigate to="/login" replace />;
+  if (user.role !== "super_admin") return <Navigate to="/" replace />;
+  return children;
+}

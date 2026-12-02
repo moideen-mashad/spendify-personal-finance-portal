@@ -18,12 +18,14 @@ import {
   Target,
   RefreshCw,
   Tag,
+  ShieldCheck,
 } from "lucide-react";
 import { Toaster } from "sonner";
 import { useAuth } from "../context/AuthContext";
 import { Dialog } from "./ui/dialog";
 import { TransactionDrawer } from "./transactions/TransactionDrawer";
 import { DateRangeSelector } from "./DateRangeSelector";
+import { AcademicBanner } from "./AcademicBanner";
 const links = [
   { to: "/", label: "Overview", icon: LayoutDashboard },
   { to: "/transactions", label: "Transactions", icon: ArrowLeftRight },
@@ -36,6 +38,10 @@ const links = [
 ];
 export default function AppShell() {
   const { user, logout } = useAuth();
+  const isSuperAdmin = user?.role === "super_admin";
+  const navLinks = isSuperAdmin
+    ? [...links, { to: "/admin", label: "Admin Portal", icon: ShieldCheck }]
+    : links;
   const [collapsed, setCollapsed] = useState(false);
   const [mobile, setMobile] = useState(false);
   const [command, setCommand] = useState(false);
@@ -72,7 +78,7 @@ export default function AppShell() {
           {!collapsed && "PERSONAL WORKSPACE"}
         </div>
         <nav aria-label="Main navigation">
-          {links.map(({ to, label, icon: Icon }) => (
+          {navLinks.map(({ to, label, icon: Icon }) => (
             <NavLink
               end={to === "/"}
               className="nav"
@@ -105,7 +111,7 @@ export default function AppShell() {
             {!collapsed && (
               <div>
                 <b>{user?.fullName}</b>
-                <small>Personal account</small>
+                <small>{isSuperAdmin ? "Super Admin" : "Personal account"}</small>
               </div>
             )}
             <button
@@ -121,7 +127,7 @@ export default function AppShell() {
       <Dialog open={mobile} onOpenChange={setMobile} title="Your workspace">
         <div className="mobile-nav">
           {[
-            ...links,
+            ...navLinks,
             { to: "/profile", label: "Settings", icon: Settings },
           ].map((l) => (
             <NavLink
@@ -136,6 +142,7 @@ export default function AppShell() {
         </div>
       </Dialog>
       <div className="app-content">
+        <AcademicBanner compact />
         <header className="topbar">
           <div className="topbar-start">
             <button
@@ -155,7 +162,7 @@ export default function AppShell() {
             <span className="breadcrumb">
               Workspace <span>/</span>{" "}
               <b>
-                {links.find((l) => l.to === location.pathname)?.label ||
+                {navLinks.find((l) => l.to === location.pathname)?.label ||
                   "Settings"}
               </b>
             </span>
@@ -188,8 +195,10 @@ export default function AppShell() {
           <Outlet />
         </main>
         <footer className="app-footer">
-          <span>Spendify · Your money, in perspective.</span>
-          <span>Personal finance workspace</span>
+          <span>Spendify · University Project (Educational Purpose Only)</span>
+          <NavLink className="text-link" to="/questionnaire">
+            User Questionnaire
+          </NavLink>
         </footer>
       </div>
       <Dialog
@@ -209,7 +218,7 @@ export default function AppShell() {
             />
             <Command size={16} />
           </label>
-          {[...links, { to: "/profile", label: "Settings", icon: Settings }]
+          {[...navLinks, { to: "/profile", label: "Settings", icon: Settings }]
             .filter((l) => l.label.toLowerCase().includes(query.toLowerCase()))
             .map((l) => (
               <button

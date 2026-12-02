@@ -4,8 +4,8 @@ import { useAuth } from "../context/AuthContext";
 import api from "../api/client";
 import { AcademicBanner } from "../components/AcademicBanner";
 export function Login() {
-  const [email, setEmail] = useState("demo@example.com"),
-    [password, setPassword] = useState("Demo@1234"),
+  const [email, setEmail] = useState(""),
+    [password, setPassword] = useState(""),
     [error, setError] = useState("");
   const { login } = useAuth();
   const nav = useNavigate();

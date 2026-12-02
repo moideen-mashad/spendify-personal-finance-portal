@@ -22,7 +22,7 @@ func Connect(c config.Config) (*gorm.DB, error) {
 	return db, e
 }
 func Migrate(db *gorm.DB) error {
-	if err := db.AutoMigrate(
+	for _, m := range []interface{}{
 		&models.User{},
 		&models.Category{},
 		&models.Transaction{},
@@ -33,8 +33,22 @@ func Migrate(db *gorm.DB) error {
 		&models.ImportLog{},
 		&models.AuditLog{},
 		&models.QuestionnaireResponse{},
-	); err != nil {
-		fmt.Printf("AutoMigrate non-fatal warning: %v\n", err)
+	} {
+		if err := db.AutoMigrate(m); err != nil {
+			fmt.Printf("AutoMigrate non-fatal warning (%T): %v\n", m, err)
+		}
+	}
+
+	// Explicitly ensure new columns exist even if TiDB/MySQL skips AutoMigrate on a duplicate index
+	if !db.Migrator().HasColumn(&models.User{}, "Role") {
+		if err := db.Migrator().AddColumn(&models.User{}, "Role"); err != nil {
+			fmt.Printf("AddColumn users.role warning: %v\n", err)
+		}
+	}
+	if !db.Migrator().HasColumn(&models.QuestionnaireResponse{}, "RespondentName") {
+		if err := db.Migrator().AddColumn(&models.QuestionnaireResponse{}, "RespondentName"); err != nil {
+			fmt.Printf("AddColumn questionnaire_responses.respondent_name warning: %v\n", err)
+		}
 	}
 
 	// Ensure existing users have a non-empty role
